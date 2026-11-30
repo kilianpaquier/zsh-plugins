@@ -18,6 +18,10 @@ include:
     GIT_DEPTH: "0"
 
 semantic-release-info:
+  rules: [when: never]
+
+version:
+  extends: semantic-release-info
   rules: [when: on_success]
   script:
     - |

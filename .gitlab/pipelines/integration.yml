@@ -14,24 +14,7 @@ include:
   - remote: https://gitlab.com/to-be-continuous/bash/-/raw/25e0ab61ffadef08b7cda4032afbaa859aebc280/templates/gitlab-ci-bash.yml # 3.10.0
     inputs:
       bats-enabled: false
-      shellcheck-files: "**/*.*sh"
-
-  # Plumber template
-  # https://gitlab.com/getplumber/plumber
-  - remote: https://gitlab.com/getplumber/plumber/-/raw/5f5d5d335b3bf1fd872d7489ebb1f4f591092958/templates/plumber.yml # v0.7.4
-    inputs:
-      allow_failure: true
-      badge: false
-      config_file: .gitlab/plumber.yml
-      gitlab_token: $PLUMBER_GITLAB_TOKEN
-      image: $PLUMBER_IMAGE
-      mr_comment: false
-      score_point: true
-      score_push: true
+      shellcheck-files: "**/*.*sh **/bin/*"
 
 bash-shellcheck:
   needs: []
-
-plumber:
-  rules:
-    - if: '$CI_COMMIT_REF_NAME =~ $INTEG_REF || $CI_COMMIT_REF_NAME =~ $PROD_REF'
