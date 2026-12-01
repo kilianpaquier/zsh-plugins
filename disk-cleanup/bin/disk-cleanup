@@ -167,20 +167,6 @@ oci_size() {
     grep . || printf 'daemon unreachable'
 }
 
-# Prunes a container runtime build cache, containers and images older than oci_prune_age, and unused volumes.
-#
-# Globals:
-#   oci_prune_age
-#
-# Arguments:
-#   Runtime command, docker or podman.
-oci_clean() {
-  "$1" builder prune -f --filter "until=${oci_prune_age}" && \
-    "$1" container prune -f --filter "until=${oci_prune_age}" && \
-    "$1" image prune -af --filter "until=${oci_prune_age}" && \
-    "$1" volume prune -f
-}
-
 # Prints the lines whose largest size is above cache_threshold, and the lines holding no size (e.g. 'daemon unreachable').
 #
 # Globals:
@@ -334,7 +320,13 @@ target_docker() {
   case "$1" in
   probe) has docker ;;
   report) info "docker: $(oci_size docker)" ;;
-  clean) oci_clean docker ;;
+  clean)
+    # Without -a, docker keeps the internal and frontend cache records, which is most of its cache.
+    docker builder prune -af --filter "until=${oci_prune_age}" && \
+      docker container prune -f --filter "until=${oci_prune_age}" && \
+      docker image prune -af --filter "until=${oci_prune_age}" && \
+      docker volume prune -f
+    ;;
   dirs) printf '%s\n' "$docker_data_dir" ;;
   esac
 }
@@ -583,7 +575,12 @@ target_podman() {
   case "$1" in
   probe) has podman ;;
   report) info "podman: $(oci_size podman)" ;;
-  clean) oci_clean podman ;;
+  clean)
+    # The podman builder prune is an alias of image prune, and only --build-cache clears the build cache.
+    podman container prune -f --filter "until=${oci_prune_age}" && \
+      podman image prune -af --build-cache --filter "until=${oci_prune_age}" && \
+      podman volume prune -f
+    ;;
   dirs) printf '%s\n' "$podman_data_dir" ;;
   esac
 }
