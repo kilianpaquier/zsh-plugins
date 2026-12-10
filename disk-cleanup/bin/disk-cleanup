@@ -601,7 +601,7 @@ target_pre_commit() {
 }
 
 #--------------------------------------------------------------------
-# sbx: stopped sandboxes older than the prune age and the kit builder, sbx itself collects unused kit builds after 7 days.
+# sbx: stopped sandboxes and unused templates older than the prune age and the kit builder, sbx itself collects unused kit builds after 7 days.
 #--------------------------------------------------------------------
 
 sbx_state_dir="$state_home/sandboxes"
@@ -612,6 +612,7 @@ target_sbx() {
   report) info "sbx: $(dir_size "$sbx_state_dir")" ;;
   clean)
     sbx prune --force --filter "until=${oci_prune_age}" || return 1
+    sbx template prune --all --force --filter "until=${oci_prune_age}" || return 1
     if sbx kit builder status 2>/dev/null | grep -q 'Builder: *sbx-kit-builder'; then
       sbx kit builder rm --force || return 1
     fi
@@ -818,7 +819,7 @@ Tools:
   --pip            pip cache.
   --podman         Build cache, containers and images older than the prune age, and unused volumes.
   --pre-commit     pre-commit cache.
-  --sbx            Stopped sandboxes older than the prune age, with their logins and history, and the kit builder.
+  --sbx            Stopped sandboxes and unused templates older than the prune age, with their logins and history, and the kit builder.
   --terraform      Terraform plugin cache.
   --tflint         Plugins (run 'tflint --init' after).
   --uv             uv cache.
