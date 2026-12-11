@@ -85,6 +85,21 @@ EOF
   esac
 }
 
+# Runs gpg, reading the passphrase from GPG_EDIT_PASSPHRASE when set, otherwise prompting through pinentry.
+#
+# Arguments:
+#   gpg arguments.
+#
+# Returns:
+#   The gpg exit status.
+run_gpg() {
+  if [ -n "${GPG_EDIT_PASSPHRASE:-}" ]; then
+    printf '%s' "$GPG_EDIT_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 "$@"
+  else
+    gpg "$@"
+  fi
+}
+
 # Fills the plaintext file from the encrypted file, or from write_template when the file is missing.
 #
 # Globals:
@@ -99,7 +114,7 @@ decrypt() {
     return
   fi
 
-  gpg --quiet --yes --output "$plaintext" --decrypt "$file" || {
+  run_gpg --quiet --yes --output "$plaintext" --decrypt "$file" || {
     error "Failed to decrypt '$file'."
     return 1
   }
@@ -113,7 +128,7 @@ decrypt() {
 # Returns:
 #   1 when encryption or the move fails, the file is then left untouched.
 encrypt() {
-  gpg --quiet --yes --symmetric --cipher-algo AES256 --armor --output "$ciphertext" "$plaintext" || {
+  run_gpg --quiet --yes --symmetric --cipher-algo AES256 --armor --output "$ciphertext" "$plaintext" || {
     error "Failed to encrypt '$file', left untouched."
     return 1
   }
@@ -229,11 +244,14 @@ Examples:
   # Edit with another editor
   VISUAL='code --wait' gpg-edit .env.gpg
 
+  # Edit without the passphrase prompt
+  GPG_EDIT_PASSPHRASE="$(secret-tool lookup gpg-edit secrets)" gpg-edit secrets.yaml.gpg
+
 Options:
   -h, --help  Show this help.
 
 Requirements:
-  - 'gpg' command (GnuPG) with a pinentry program
+  - 'gpg' command (GnuPG), plus a pinentry program when GPG_EDIT_PASSPHRASE is unset or empty
   - 'jq' and 'yq' commands (optional) for JSON and YAML checks
 EOF
 }
