@@ -41,6 +41,7 @@ urlencode() {
 #   repository                                            prints the current directory repository
 #   releases <repo>                                       prints release tags, oldest first
 #   release <repo> <tag>                                  prints the release as {name, body, date}
+#   tag <repo> <tag>                                      succeeds when the git tag exists
 #   download <repo> <tag> <dir>                           downloads the release assets into dir
 #   create <repo> <tag> <title> <notes> <date> [file...]  creates the release with the files as assets
 #
@@ -53,6 +54,7 @@ github() {
   repository) gh repo view --json nameWithOwner --jq '.nameWithOwner' ;;
   releases) gh -R "$1" release list --json tagName --limit 1000 --jq 'reverse | .[].tagName' ;;
   release) gh -R "$1" release view "$2" --json name,body,publishedAt --jq '{name, body, date: .publishedAt}' ;;
+  tag) gh api "repos/$1/git/ref/tags/$2" --silent ;;
   download) gh -R "$1" release download "$2" -D "$3" ;;
   create)
     repo=$1 tag=$2 title=$3 notes=$4
@@ -71,6 +73,7 @@ gitlab() {
   # --paginate can print one array per page, so they are merged before reversing.
   releases) glab api --paginate "projects/$(urlencode "$1")/releases" | jq -rs 'add | reverse | .[].tag_name' ;;
   release) glab api "projects/$(urlencode "$1")/releases/$2" | jq '{name, body: .description, date: .released_at}' ;;
+  tag) glab api "projects/$(urlencode "$1")/repository/tags/$(urlencode "$2")" >/dev/null ;;
   # Without an asset name, glab also downloads the source archives, which GitLab rate limits.
   download)
     glab api "projects/$(urlencode "$1")/releases/$2" | jq -j '.assets.links[] | "-n\u0000" + .name + "\u0000"' |
@@ -100,7 +103,7 @@ gitlab() {
 #   Release tag.
 #
 # Returns:
-#   1 when the release can't be read or downloaded.
+#   1 when the release can't be read or downloaded, or its tag is missing on the target.
 sync_release() {
   release=$1
 
@@ -108,6 +111,12 @@ sync_release() {
     info "Release '$release' already exist on '$target_platform'"
     return 0
   fi
+
+  # without the tag, gh and glab would create it from the default branch head
+  "$target_platform" tag "$target_repository" "$release" >/dev/null 2>&1 || {
+    error "Tag '$release' doesn't exist on '$target_platform'"
+    return 1
+  }
 
   release_data=$("$source_platform" release "$source_repository" "$release") || {
     error "Failed to retrieve release '$release' from '$source_platform'"
