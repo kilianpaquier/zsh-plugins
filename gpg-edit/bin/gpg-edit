@@ -108,13 +108,13 @@ run_gpg() {
 #   1 when gpg can't decrypt the file.
 decrypt() {
   if [ ! -e "$file" ]; then
-    info "'$file' doesn't exist, starting from an example."
+    info "'$file' doesn't exist, starting from an example"
     write_template > "$plaintext"
     return
   fi
 
   run_gpg --quiet --yes --output "$plaintext" --decrypt "$file" || {
-    error "Failed to decrypt '$file'."
+    error "failed to decrypt '$file'"
     return 1
   }
 }
@@ -128,14 +128,14 @@ decrypt() {
 #   1 when encryption or the move fails, the file is then left untouched.
 encrypt() {
   run_gpg --quiet --yes --symmetric --cipher-algo AES256 --armor --output "$ciphertext" "$plaintext" || {
-    error "Failed to encrypt '$file', left untouched."
+    error "failed to encrypt '$file', left untouched"
     return 1
   }
   mv -f "$ciphertext" "$file" || {
-    error "Failed to replace '$file'."
+    error "failed to replace '$file'"
     return 1
   }
-  info "Saved '$file'."
+  info "saved '$file'"
 }
 
 #####################################################################
@@ -204,12 +204,12 @@ confirm() {
 edit_loop() {
   while :; do
     run_editor || {
-      error "Editor exited with an error, '$file' left untouched."
+      error "editor exited with an error, '$file' left untouched"
       return 1
     }
     validate && return 0
     confirm "Re-open editor?" || {
-      error "Invalid content, '$file' left untouched."
+      error "invalid content, '$file' left untouched"
       return 1
     }
   done
@@ -266,11 +266,11 @@ parse_arguments() {
   while [ $# -gt 0 ]; do
     case "$1" in
     -h | --help) usage; help=1; return 0 ;;
-    -*) usage; error "Unknown argument '$1'."; return 2 ;;
+    -*) usage; error "unknown argument '$1'"; return 2 ;;
     *)
       [ -z "$file" ] || {
         usage
-        error "Too many arguments."
+        error "too many arguments"
         return 2
       }
       file=$1
@@ -281,7 +281,7 @@ parse_arguments() {
 
   [ -n "$file" ] || {
     usage
-    error "Missing required file argument."
+    error "missing required file argument"
     return 2
   }
 
@@ -313,7 +313,7 @@ trap 'exit 143' TERM
 
 required_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
-    error "Required command '$1' wasn't found. Please install it."
+    error "required command '$1' wasn't found, please install it"
     return 127
   fi
 }
@@ -330,7 +330,7 @@ main() {
     export GPG_TTY
   fi
 
-  [ -n "${XDG_RUNTIME_DIR:-}" ] || warn "XDG_RUNTIME_DIR is unset, plaintext goes to '${TMPDIR:-/tmp}' which may be disk-backed."
+  [ -n "${XDG_RUNTIME_DIR:-}" ] || warn "XDG_RUNTIME_DIR is unset, plaintext goes to '${TMPDIR:-/tmp}' which may be disk-backed"
   # Keeps the decrypted file readable by the current user only.
   umask 077
   tmpdir=$(mktemp -d "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/gpg-edit.XXXXXX")
@@ -338,7 +338,7 @@ main() {
 
   # Same directory as the file, so the final mv is atomic.
   ciphertext=$(mktemp "$(dirname "$file")/.$(basename "$file").XXXXXX") || {
-    error "Failed to create a temporary file next to '$file'."
+    error "failed to create a temporary file next to '$file'"
     return 1
   }
   decrypt || return $?
@@ -346,7 +346,7 @@ main() {
   before=$(cksum < "$plaintext")
   edit_loop || return $?
   if [ "$before" = "$(cksum < "$plaintext")" ]; then
-    info "No changes, '$file' left untouched."
+    info "no changes, '$file' left untouched"
     return 0
   fi
 

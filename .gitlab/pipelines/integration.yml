@@ -5,7 +5,7 @@ include:
 
   # pre-commit template
   # https://gitlab.com/to-be-continuous/pre-commit
-  - remote: https://gitlab.com/to-be-continuous/pre-commit/-/raw/50e22ece81358c673c8d33b79185d5563bdc1d39/templates/gitlab-ci-pre-commit.yml # 1.8.0
+  - remote: https://gitlab.com/to-be-continuous/pre-commit/-/raw/6e510fb683c26b6ffd8d089e34e08b2f95a901ff/templates/gitlab-ci-pre-commit.yml # 1.8.1
     inputs:
       pre-commit-file: .pre-commit-config.yaml
 
@@ -15,6 +15,10 @@ include:
     inputs:
       bats-enabled: false
       shellcheck-files: "**/*.*sh **/bin/*"
+
+pre-commit:
+  variables:
+    GIT_DEPTH: "0"
 
 bash-shellcheck:
   needs: []

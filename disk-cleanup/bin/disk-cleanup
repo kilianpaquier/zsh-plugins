@@ -204,9 +204,9 @@ is_target() {
 # Arguments:
 #   Target name, then action.
 target() {
-  fn="target_$(printf '%s' "$1" | tr - _)"
+  handler="target_$(printf '%s' "$1" | tr - _)"
   shift
-  "$fn" "$@"
+  "$handler" "$@"
 }
 
 #--------------------------------------------------------------------
@@ -839,7 +839,7 @@ EOF
 value_required() {
   [ $# -ge 2 ] || {
     usage
-    error "Missing value for '$1'."
+    error "missing value for '$1'"
     return 2
   }
 }
@@ -867,19 +867,19 @@ parse_arguments() {
     --*)
       is_target "${1#--}" || {
         usage
-        error "Unknown argument '$1'."
+        error "unknown argument '$1'"
         return 2
       }
       selected="$selected ${1#--}"
       shift
       ;;
-    *) usage; error "Unknown argument '$1'."; return 2 ;;
+    *) usage; error "unknown argument '$1'"; return 2 ;;
     esac
   done
 
   if { [ -n "$selected" ] || [ -n "$all" ]; } && [ -z "$run" ]; then
     usage
-    error "Tool selection flags require '--run'."
+    error "tool selection flags require '--run'"
     return 2
   fi
 }
@@ -901,7 +901,7 @@ trap 'exit 143' TERM
 
 required_command() {
   if ! has "$1"; then
-    error "Required command '$1' wasn't found. Please install it."
+    error "required command '$1' wasn't found, please install it"
     return 127
   fi
 }
@@ -949,7 +949,7 @@ main() {
   [ -n "$fast" ] || exclude_file=$(mktemp)
   report_targets "$detected"
 
-  [ -n "$run" ] || { printf '\nRerun with --run --<tool> (or --all) to clean a listed target\n'; return 0; }
+  [ -n "$run" ] || { printf '\nrerun with --run --<tool> (or --all) to clean a listed target\n'; return 0; }
   [ -z "$all" ] || selected="$detected"
   clean_targets "$detected" "$selected"
 }

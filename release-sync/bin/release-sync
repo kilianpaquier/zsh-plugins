@@ -107,27 +107,27 @@ sync_release() {
   release=$1
 
   if "$target_platform" release "$target_repository" "$release" >/dev/null 2>&1; then
-    info "Release '$release' already exist on '$target_platform'"
+    info "release '$release' already exist on '$target_platform'"
     return 0
   fi
 
   # without the tag, gh and glab would create it from the default branch head
   "$target_platform" tag "$target_repository" "$release" >/dev/null 2>&1 || {
-    error "Tag '$release' doesn't exist on '$target_platform'"
+    error "tag '$release' doesn't exist on '$target_platform'"
     return 1
   }
 
   release_data=$("$source_platform" release "$source_repository" "$release") || {
-    error "Failed to retrieve release '$release' from '$source_platform'"
+    error "failed to retrieve release '$release' from '$source_platform'"
     return 1
   }
 
-  info "Synchronizing '$release' on '$target_platform'${dry_run:+ (dry run)}"
+  info "synchronizing '$release' on '$target_platform'${dry_run:+ (dry run)}"
 
   assets="$tmpdir/$release"
   mkdir -p "$assets"
   "$source_platform" download "$source_repository" "$release" "$assets" || {
-    error "Failed to download release '$release'"
+    error "failed to download release '$release'"
     return 1
   }
 
@@ -137,7 +137,7 @@ sync_release() {
   release_date=$(printf '%s' "$release_data" | jq -r '.date')
 
   if [ -n "$dry_run" ]; then
-    info "Would create '$release' (title: $release_title, date: $release_date, $# assets)"
+    info "would create '$release' (title: $release_title, date: $release_date, $# assets)"
     return 0
   fi
 
@@ -174,7 +174,7 @@ validate_platform() {
   case "$1" in
   github) required_command gh ;;
   gitlab) required_command glab ;;
-  *) error "Invalid platform '$1'. Must be 'gitlab' or 'github'"; return 2 ;;
+  *) error "invalid platform '$1', must be 'gitlab' or 'github'"; return 2 ;;
   esac
 }
 
@@ -244,7 +244,7 @@ parse_arguments() {
     case "$1" in
     -n | --dry-run) dry_run=1; shift ;;
     -h | --help) usage; help=1; return 0 ;;
-    -*) usage; error "Unknown argument '$1'."; return 2 ;;
+    -*) usage; error "unknown argument '$1'"; return 2 ;;
     *)
       if [ -z "$source_spec" ]; then
         source_spec=$1
@@ -260,7 +260,7 @@ parse_arguments() {
 
   [ -n "$target_spec" ] || {
     usage
-    error "Missing required arguments."
+    error "missing required arguments"
     return 2
   }
 
@@ -298,7 +298,7 @@ trap 'exit 143' TERM
 
 required_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
-    error "Required command '$1' wasn't found. Please install it."
+    error "required command '$1' wasn't found, please install it"
     return 127
   fi
 }
@@ -311,29 +311,29 @@ main() {
 
   if [ -z "$source_repository" ]; then
     source_repository=$("$source_platform" repository) || {
-      error "Failed to retrieve repository from platform CLI"
+      error "failed to retrieve repository from platform CLI"
       return 1
     }
   fi
   if [ -z "$target_repository" ]; then
     target_repository=$("$target_platform" repository) || {
-      error "Failed to retrieve repository from platform CLI"
+      error "failed to retrieve repository from platform CLI"
       return 1
     }
   fi
   tmpdir=$(mktemp -d)
 
-  info "Starting synchronization from '$source_platform:$source_repository' to '$target_platform:$target_repository'"
+  info "starting synchronization from '$source_platform:$source_repository' to '$target_platform:$target_repository'"
 
   releases=$tags
   if [ -z "$releases" ]; then
     releases=$("$source_platform" releases "$source_repository") || {
-      error "Failed to retrieve releases"
+      error "failed to retrieve releases"
       return 1
     }
   fi
   if [ -z "$releases" ]; then
-    info "No releases to synchronize"
+    info "no releases to synchronize"
     return 0
   fi
   # shellcheck disable=SC2086 # split on purpose, a git tag can't hold whitespace
