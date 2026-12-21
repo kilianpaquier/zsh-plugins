@@ -194,7 +194,7 @@ targets() {
 }
 
 is_target() {
-  targets | grep -qx -- "$1"
+  targets | grep -x -- "$1" >/dev/null
 }
 
 # Runs one action of a target through its target_<name> function.
@@ -612,7 +612,7 @@ target_sbx() {
   clean)
     sbx prune --force --filter "until=${oci_prune_age}" || return 1
     sbx template prune --all --force --filter "until=${oci_prune_age}" || return 1
-    if sbx kit builder status 2>/dev/null | grep -q 'Builder: *sbx-kit-builder'; then
+    if sbx kit builder status 2>/dev/null | grep 'Builder: *sbx-kit-builder' >/dev/null; then
       sbx kit builder rm --force || return 1
     fi
     ;;
